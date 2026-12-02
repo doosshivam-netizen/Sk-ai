@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>AI Voice Assistant</title>
+<style>
+:root{--bg:#eaf0ee;--ink:#14201c;--mut:#5d6f69;--card:#fff;--acc:#0e7c86;--acc2:#f2b84b;--line:#d3ded9}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);display:flex;flex-direction:column;max-width:760px;margin:0 auto}
+header{display:flex;align-items:center;gap:8px;padding:14px 16px;border-bottom:1px solid var(--line)}
+header h1{font-size:18px;margin:0;flex:1}
+.sw{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--mut)}
+.sw input{accent-color:var(--acc);width:18px;height:18px}
+button{font:inherit;cursor:pointer}
+.ib{border:1px solid var(--line);background:var(--card);border-radius:10px;width:40px;height:40px;font-size:18px}
+#chat{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:10px}
+.m{max-width:85%;padding:10px 13px;border-radius:14px;line-height:1.5;white-space:pre-wrap;word-wrap:break-word;font-size:15px}
+.u{align-self:flex-end;background:var(--acc2);border-bottom-right-radius:4px}
+.a{align-self:flex-start;background:var(--card);border:1px solid var(--line);border-bottom-left-radius:4px}
+.a .sp{display:block;margin-top:6px;border:0;background:none;color:var(--acc);font-size:13px;padding:0}
+.a a{color:var(--acc)}
+.e{align-self:center;color:#a33;font-size:13px;text-align:center}
+.hint{margin:auto;color:var(--mut);text-align:center;font-size:14px;max-width:300px}
+#bar{display:flex;gap:8px;padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line)}
+#txt{flex:1;border:1px solid var(--line);border-radius:12px;padding:10px 12px;font:inherit;font-size:15px;resize:none;max-height:120px;background:var(--card);color:var(--ink)}
+#mic.on{background:#c0392b;color:#fff;border-color:#c0392b}
+#send{background:var(--acc);color:#fff;border-color:var(--acc)}
+#set{position:fixed;inset:0;background:rgba(20,32,28,.5);display:none;align-items:flex-end;justify-content:center;z-index:40}
+#set.show{display:flex}
+#set .p{background:var(--card);width:100%;max-width:760px;border-radius:16px 16px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom,0px));max-height:90%;overflow-y:auto}
+#set label{display:block;font-size:13px;color:var(--mut);margin:12px 0 4px}
+#set input,#set select,#set textarea{width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;font:inherit;font-size:14px;background:#fff;color:var(--ink)}
+#set .r{display:flex;gap:8px;margin-top:16px}
+#set .r button{flex:1;padding:11px;border-radius:10px;border:1px solid var(--line);background:#fff}
+#set .r .pr{background:var(--acc);color:#fff;border-color:var(--acc)}
+
+/* YouTube */
+.rs{display:flex;gap:8px;overflow-x:auto;padding:4px 0;align-self:stretch}
+.rc{flex:0 0 150px;text-align:left;border:1px solid var(--line);background:#fff;border-radius:10px;padding:0;overflow:hidden;color:var(--ink)}
+.rc img{width:100%;aspect-ratio:16/9;object-fit:cover;display:block}
+.rc span{display:block;padding:6px 8px;font-size:12px;line-height:1.3;max-height:4.2em;overflow:hidden}
+#pl{position:fixed;top:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;z-index:30;background:#000;display:none;padding-top:env(safe-area-inset-top,0px)}
+#pl.show{display:block}
+#pl iframe{width:100%;aspect-ratio:16/9;border:0;display:block}
+.pb{display:flex;gap:10px;align-items:center;padding:8px 10px;background:#111;color:#fff;font-size:13px}
+.pb span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pb a{color:#7fd0ff}
+.pb button{background:none;border:0;color:#fff;font-size:16px}
+
+/* Voice mode + 3D orb */
+#vm{position:fixed;inset:0;background:radial-gradient(circle at 50% 42%,#0d2748,#040b18 72%);display:none;flex-direction:column;align-items:center;justify-content:center;z-index:10;color:#cfe9ff}
+#vm.show{display:flex}
+#vx{position:absolute;right:16px;top:calc(14px + env(safe-area-inset-top,0px));background:rgba(255,255,255,.1);color:#fff;border-color:rgba(255,255,255,.2);z-index:31}
+.stage{display:flex;flex-direction:column;align-items:center;gap:26px;padding:var(--ph,0px) 22px 0;text-align:center;transition:padding .3s}
+.sc{perspective:900px;width:min(62vw,290px);aspect-ratio:1;animation:fl 6s ease-in-out infinite}
+@keyframes fl{0%,100%{transform:translateY(0) rotateX(0) rotateY(0)}50%{transform:translateY(-14px) rotateX(10deg) rotateY(16deg)}}
+.orb{--s:1;scale:var(--s);width:100%;height:100%;border-radius:50%;position:relative;overflow:hidden;
+  background:radial-gradient(circle at 30% 26%,#dcf8ff 0,#5fd0ff 18%,#1f86e8 48%,#0a3a94 76%,#041a4a 100%);
+  box-shadow:0 0 70px 10px rgba(50,150,255,.5),inset -28px -36px 60px rgba(0,10,60,.75),inset 14px 14px 40px rgba(255,255,255,.35);transition:scale .08s linear}
+.orb i{position:absolute;inset:-30%;border-radius:50%;mix-blend-mode:screen}
+.l1{background:conic-gradient(from 0deg,transparent 0,rgba(140,230,255,.6) 20%,transparent 40%,rgba(60,140,255,.55) 65%,transparent 85%);filter:blur(22px);animation:sp 9s linear infinite}
+.l2{background:conic-gradient(from 180deg,transparent,rgba(255,255,255,.4) 15%,transparent 35%,rgba(80,200,255,.45) 70%,transparent);filter:blur(30px);animation:sp 14s linear infinite reverse}
+.orb .hl{inset:auto;left:14%;top:9%;width:36%;height:20%;border-radius:50%;background:radial-gradient(ellipse,rgba(255,255,255,.8),transparent 70%);filter:blur(4px);transform:rotate(-25deg);mix-blend-mode:normal}
+@keyframes sp{to{transform:rotate(360deg)}}
+@keyframes gl{50%{box-shadow:0 0 110px 26px rgba(70,170,255,.7),inset -28px -36px 60px rgba(0,10,60,.75),inset 14px 14px 40px rgba(255,255,255,.4)}}
+#vm.li .orb{animation:gl 2.6s ease-in-out infinite}
+#vm.th .l1{animation-duration:2.2s}#vm.th .l2{animation-duration:3.5s}
+#vm.sp .orb{box-shadow:0 0 110px 24px rgba(70,170,255,.7),inset -28px -36px 60px rgba(0,10,60,.75),inset 14px 14px 40px rgba(255,255,255,.4)}
+#st{font-size:15px;color:#8fc8ff}
+#cap{font-size:16px;line-height:1.5;max-width:420px;max-height:7.5em;overflow:auto;min-height:1.5em}
+#vres{position:absolute;left:0;right:0;bottom:0;padding:10px 16px calc(14px + env(safe-area-inset-bottom,0px));display:flex;justify-content:center}
+#vres .rs{max-width:760px}
+@media (prefers-reduced-motion:reduce){.sc,.l1,.l2,#vm.li .orb{animation:none}}
+</style>
+</head>
+<body>
+<div id="dim" style="position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;z-index:9999;transition:opacity .3s"></div>
+<header>
+  <h1>AI Voice Assistant<small id="clk" style="display:block;font-size:11px;font-weight:400;color:var(--mut)"></small></h1>
+  <label class="sw"><input type="checkbox" id="vo"> Voice reply</label>
+  <button class="ib" id="lkb" aria-label="LiveKit">🎧</button>
+  <button class="ib" id="vmb" aria-label="Voice mode">🔵</button>
+  <button class="ib" id="gear" aria-label="Settings">⚙</button>
+</header>
+<div id="chat"><div class="hint" id="hint">Type karo, 🎤 dabao, ya 🔵 se voice mode kholo. Pehle ⚙ me API keys daalo.</div></div>
+<div id="bar">
+  <button class="ib" id="cam" aria-label="Photo">📷</button>
+  <input type="file" id="img" accept="image/*" hidden>
+  <button class="ib" id="mic" aria-label="Mic">🎤</button>
+  <textarea id="txt" rows="1" placeholder="Kuch bhi poocho..."></textarea>
+  <button class="ib" id="send" aria-label="Send">➤</button>
+</div>
+
+<div id="pl"><iframe id="plf" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>
+  <div class="pb"><span id="plt"></span><a id="pla" target="_blank" rel="noopener">YouTube par kholo</a><button id="plx" aria-label="Close">✕</button></div></div>
+
+<div id="vm">
+  <button class="ib" id="vx" aria-label="Close voice mode">✕</button>
+  <div class="stage">
+    <div class="sc"><div class="orb"><i class="l1"></i><i class="l2"></i><i class="hl"></i></div></div>
+    <div id="st">Sun raha hoon...</div>
+    <div id="cap"></div>
+  </div>
+  <div id="vres"></div>
+</div>
+
+<div id="set"><div class="p">
+  <strong>Settings</strong>
+  <label>OpenRouter API key</label><input id="gk" type="password" placeholder="sk-or-...">
+  <label>OpenRouter model (jaise xxx/yyy:free)</label><input id="gm" value="openrouter/free">
+  <label>Cartesia API key</label><input id="cak" type="password" placeholder="sk_car_...">
+  <label>Cartesia Voice ID</label><input id="cvi" placeholder="Voice ID">
+  <label>Cartesia model</label>
+  <select id="cmo"><option value="sonic-3">sonic-3 (sabse natural, emotions)</option><option value="sonic-2">sonic-2</option><option value="sonic-turbo">sonic-turbo (sabse tez)</option></select>
+  <label>Voice language</label>
+  <select id="cla"><option value="hi">Hindi (Hinglish ke liye)</option><option value="en">English</option></select>
+  <label>LiveKit URL</label><input id="lku" value="wss://ai-9u0ojle9.livekit.cloud">
+  <label>LiveKit token (make_token.py se banta hai)</label><input id="lkt" type="password" placeholder="eyJ...">
+  <label>YouTube Data API key</label><input id="yk" type="password" placeholder="AIza...">
+  <label>NewsData.io API key</label><input id="nk" type="password" placeholder="pub_...">
+  <label>Serper.dev API key (Google search)</label><input id="sk" type="password" placeholder="Serper key">
+  <label>Meri jaankari (photo bhejne par AI isse use karega)</label>
+  <textarea id="pf" rows="3" placeholder="Naam, kaam, shehar, shauk, goals... jo AI ko pata hona chahiye"></textarea>
+  <label>Vision model (photo ke liye, khaali = upar wala model)</label><input id="vmo" placeholder="google/gemini-2.0-flash-001">
+  <label>CricAPI key (cricket score)</label><input id="ck" type="password" placeholder="cricapi key">
+  <label>Alpha Vantage key (share market)</label><input id="ak" type="password" placeholder="alphavantage key">
+  <label>Alarm / timer kahan lage?</label>
+  <select id="ph"><option value="">Page ke andar, beep ke saath (app update nahi chahiye)</option><option value="1">Phone ke Clock app me (app me intent support chahiye)</option></select>
+  <label>Mic language</label>
+  <select id="ml"><option value="hi-IN">Hindi / Hinglish (hi-IN)</option><option value="en-IN">English India (en-IN)</option><option value="en-US">English US (en-US)</option></select>
+  <label>Voice mode me AI ko beech me rok sakte ho?</label>
+  <select id="bi"><option value="">Nahi (speaker ke saath safe)</option><option value="1">Haan (sirf headphones ke saath)</option></select>
+  <label>System prompt</label>
+  <textarea id="sp" rows="3">Tum ek helpful AI assistant ho. Chhota aur clear jawab do, Hindi-English mix me.</textarea>
+  <div class="r"><button id="clr">Clear chat</button><button class="pr" id="sv">Save</button></div>
+</div></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const F = ['gk','gm','cak','cvi','cmo','cla','lku','lkt','yk','nk','sk','ck','ak','ph','pf','vmo','ml','bi','sp'];
+const store = {
+  get(){ try { return JSON.parse(localStorage.getItem('aiva') || '{}'); } catch(e){ return {}; } },
+  set(v){ try { localStorage.setItem('aiva', JSON.stringify(v)); } catch(e){} }
+};
+let pendingVideo = null, pendingLink = null, sleepT = null, sleepWait = 0;
+let cfg = store.get(), history = [], audio = null, rec = null, mrec = null, vmOn = false, busy = false, ctx = null, an = null;
+
+F.forEach(k => { if (cfg[k]) $(k).value = cfg[k]; }); $('vo').checked = !!cfg.vo;
+$('vo').onchange = () => { cfg.vo = $('vo').checked; store.set(cfg); };
+$('gear').onclick = () => $('set').classList.add('show');
+$('sv').onclick = () => { F.forEach(k => cfg[k] = $(k).value.trim()); store.set(cfg); $('set').classList.remove('show'); };
+$('set').onclick = e => { if (e.target === $('set')) $('set').classList.remove('show'); };
+$('clr').onclick = () => { history = []; $('chat').innerHTML = ''; $('set').classList.remove('show'); };
+
+function bubble(text, cls){
+  const h = $('hint'); if (h) h.remove();
+  const d = document.createElement('div'); d.className = 'm ' + cls; d.textContent = text;
+  $('chat').appendChild(d); $('chat').scrollTop = 1e9; return d;
+}
+function err(msg){
+  const d = document.createElement('div'); d.className = 'e'; d.textContent = msg; $('chat').appendChild(d); $('chat').scrollTop = 1e9;
+  if (vmOn) $('cap').textContent = msg;
+}
+function ensureCtx(){
+  try { const AC = window.AudioContext || window.webkitAudioContext; ctx = ctx || new AC(); if (ctx.state === 'suspended') ctx.resume(); } catch(e){}
+}
+
+/* ---------- YouTube ---------- */
+const J = async u => { const r = await fetch(u); if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); };
+const dec = s => { const t = document.createElement('textarea'); t.innerHTML = s; return t.value; };
+async function yt(q, n, short){
+  const u = 'https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoEmbeddable=true&maxResults=' + n + (short ? '&videoDuration=short' : '') + '&q=' + encodeURIComponent(short ? q + ' #shorts' : q) + '&key=' + encodeURIComponent(cfg.yk);
+  const r = await fetch(u), j = await r.json();
+  if (!r.ok) throw new Error('YouTube: ' + (j.error && j.error.message || r.status));
+  return (j.items || []).map(i => ({id: i.id.videoId, title: dec(i.snippet.title), ch: i.snippet.channelTitle, th: i.snippet.thumbnails.medium.url}));
+}
+function playVideo(v){
+  const watch = 'https://www.youtube.com/watch?v=' + v.id, isFile = location.protocol === 'file:';
+  $('plt').textContent = v.title; $('pla').href = watch;
+  if (isFile) { $('plf').style.display = 'none'; $('plf').src = 'about:blank'; window.open(watch, '_blank'); }
+  else { $('plf').style.display = 'block'; $('plf').src = 'https://www.youtube.com/embed/' + v.id + '?autoplay=1&playsinline=1&rel=0&enablejsapi=1'; }
+  $('pl').classList.add('show');
+  document.body.style.setProperty('--ph', isFile ? '64px' : 'calc(min(100vw,480px)*0.5625 + 64px)');
+  document.documentElement.style.setProperty('--ph', isFile ? '64px' : 'calc(min(100vw,480px)*0.5625 + 64px)');
+}
+function flushVideo(){
+  if (pendingVideo) { const v = pendingVideo; pendingVideo = null; playVideo(v); if (sleepWait) { startSleep(sleepWait); sleepWait = 0; } }
+  if (pendingLink) { const u = pendingLink; pendingLink = null; try { if (/^intent:/.test(u)) openIntent(u); else if (/^tel:/.test(u)) location.href = u; else window.open(u, '_blank'); } catch(e){} }
+}
+function startSleep(ms){
+  clearTimeout(sleepT);
+  sleepT = setTimeout(() => {
+    sleepT = null; stopVideo();
+    const d = document.createElement('div'); d.className = 'e'; d.textContent = 'Sleep timer: video/music band ho gaya.'; $('chat').appendChild(d); $('chat').scrollTop = 1e9;
+  }, ms);
+}
+let appVol = 1, torchStream = null, wl = null, wantWake = false;
+async function torchSet(on){
+  if (!on) { if (torchStream) { torchStream.getTracks().forEach(t => t.stop()); torchStream = null; } return; }
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error('Is browser me torch control nahi hai');
+  if (!torchStream) torchStream = await navigator.mediaDevices.getUserMedia({video: {facingMode: 'environment'}});
+  const tr = torchStream.getVideoTracks()[0], cap = tr.getCapabilities ? tr.getCapabilities() : {};
+  if (!('torch' in cap)) { torchStream.getTracks().forEach(t => t.stop()); torchStream = null; throw new Error('Is phone/browser me torch support nahi hai'); }
+  await tr.applyConstraints({advanced: [{torch: true}]});
+}
+function setVol(v){
+  appVol = Math.min(Math.max(v, 0), 1);
+  if (audio && audio.el) audio.el.volume = appVol;
+  ctl('setVolume', [Math.round(appVol * 100)]);
+}
+function setDim(pct){ $('dim').style.opacity = String(Math.min(Math.max(1 - pct / 100, 0), 0.85)); }
+async function wakeSet(on){
+  if (!('wakeLock' in navigator)) throw new Error('Is browser me screen-on lock nahi hai');
+  if (on) { wl = await navigator.wakeLock.request('screen'); wantWake = true; }
+  else { wantWake = false; if (wl) { await wl.release(); wl = null; } }
+}
+document.addEventListener('visibilitychange', () => { if (wantWake && document.visibilityState === 'visible' && 'wakeLock' in navigator) navigator.wakeLock.request('screen').then(x => wl = x).catch(() => {}); });
+const PANELS = {wifi: 'WIFI_SETTINGS', internet: 'WIRELESS_SETTINGS', hotspot: 'WIRELESS_SETTINGS', bluetooth: 'BLUETOOTH_SETTINGS', airplane: 'AIRPLANE_MODE_SETTINGS', nfc: 'NFC_SETTINGS', dnd: 'ZEN_MODE_PRIORITY_SETTINGS', volume: 'SOUND_SETTINGS'};
+function openIntent(u){
+  const f = document.createElement('iframe'); f.style.display = 'none'; f.src = u; document.body.appendChild(f); setTimeout(() => f.remove(), 3000);
+}
+function linkBubble(url, label){
+  const d = bubble('', 'a'), l = document.createElement('a'); l.href = url;
+  if (/^intent:/.test(url)) l.onclick = e => { e.preventDefault(); openIntent(url); }; l.target = '_blank'; l.rel = 'noopener'; l.textContent = label; d.appendChild(l); pendingLink = url;
+}
+function beep(){
+  try { ensureCtx(); [0, 0.35, 0.7].forEach(t => { const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.value = 880; g.gain.value = 0.25; o.connect(g); g.connect(ctx.destination); o.start(ctx.currentTime + t); o.stop(ctx.currentTime + t + 0.2); }); } catch(e){}
+}
+function timerDone(label){
+  beep(); const m = '⏰ ' + (label || 'Timer') + ' पूरा हुआ, Shivam sir!';
+  bubble(m, 'a'); if (vmOn) $('cap').textContent = m;
+  if (!audio) speak(m);
+}
+function ctl(f, args){ try { $('plf').contentWindow.postMessage(JSON.stringify({event: 'command', func: f, args: args === undefined ? '' : args}), '*'); } catch(e){} }
+function stopVideo(){ $('plf').src = 'about:blank'; $('pl').classList.remove('show'); document.documentElement.style.removeProperty('--ph'); }
+$('plx').onclick = stopVideo;
+function renderResults(items, into){
+  const w = document.createElement('div'); w.className = 'rs';
+  items.forEach(v => {
+    const b = document.createElement('button'); b.className = 'rc';
+    const im = document.createElement('img'); im.src = v.th; im.alt = ''; const sp = document.createElement('span'); sp.textContent = v.title;
+    b.append(im, sp); b.onclick = () => playVideo(v); w.appendChild(b);
+  });
+  into.appendChild(w); return w;
+}
+
+/* ---------- OpenRouter (OpenAI-style function calling) ---------- */
+const q = {type: 'object', properties: {query: {type: 'string', description: 'What to search for on YouTube'}}, required: ['query']};
+const noArgs = {type: 'object', properties: {}};
+const TOOLS = [
+  {type: 'function', function: {name: 'open_youtube', description: 'Open the YouTube homepage when the user says open YouTube.', parameters: noArgs}},
+  {type: 'function', function: {name: 'search_youtube', description: 'Search YouTube and show a list of results the user can pick from.', parameters: q}},
+  {type: 'function', function: {name: 'play_youtube', description: 'Find the best matching video (song, video etc.) and play it right away.', parameters: q}},
+  {type: 'function', function: {name: 'play_short', description: 'Find a YouTube Short (short video/reel) and play it after the reply.', parameters: q}},
+  {type: 'function', function: {name: 'pause_video', description: 'Pause the currently playing YouTube video (user says pause/ruko).', parameters: noArgs}},
+  {type: 'function', function: {name: 'resume_video', description: 'Resume the paused YouTube video (user says play/chalao/resume).', parameters: noArgs}},
+  {type: 'function', function: {name: 'get_news', description: 'Get latest news headlines from NewsData.io. Use for any news or current-information question.', parameters: {type: 'object', properties: {query: {type: 'string', description: 'Topic keywords, optional'}, country: {type: 'string', description: 'Two-letter country code, default in'}, language: {type: 'string', description: 'hi or en, default hi'}}}}},
+  {type: 'function', function: {name: 'convert_currency', description: 'Convert money between currencies (USD, INR, EUR...) with live rates.', parameters: {type: 'object', properties: {amount: {type: 'number'}, from: {type: 'string', description: 'Currency code like USD'}, to: {type: 'string', description: 'Currency code like INR'}}, required: ['amount','from','to']}}},
+  {type: 'function', function: {name: 'wiki_search', description: 'Get a short Wikipedia summary about a person, place or topic.', parameters: {type: 'object', properties: {query: {type: 'string'}, lang: {type: 'string', description: 'hi or en'}}, required: ['query']}}},
+  {type: 'function', function: {name: 'define_word', description: 'Meaning and pronunciation of an English word.', parameters: {type: 'object', properties: {word: {type: 'string'}}, required: ['word']}}},
+  {type: 'function', function: {name: 'generate_image', description: 'Generate an image from a text description. Write the prompt in English.', parameters: {type: 'object', properties: {prompt: {type: 'string'}}, required: ['prompt']}}},
+  {type: 'function', function: {name: 'get_recipe', description: 'Get a recipe (ingredients and steps) for a dish, dish name in English.', parameters: {type: 'object', properties: {dish: {type: 'string'}}, required: ['dish']}}},
+  {type: 'function', function: {name: 'crypto_price', description: 'Live crypto price in INR and USD. coin_id is CoinGecko id like bitcoin, ethereum, dogecoin.', parameters: {type: 'object', properties: {coin_id: {type: 'string'}}, required: ['coin_id']}}},
+  {type: 'function', function: {name: 'cricket_scores', description: 'Live and recent cricket match scores.', parameters: {type: 'object', properties: {}, required: []}}},
+  {type: 'function', function: {name: 'stock_price', description: 'Share price. Indian stocks like RELIANCE.BSE or TCS.BSE, US stocks like AAPL.', parameters: {type: 'object', properties: {symbol: {type: 'string'}}, required: ['symbol']}}},
+  {type: 'function', function: {name: 'phone_torch', description: 'Turn the phone flashlight/torch on or off.', parameters: {type: 'object', properties: {on: {type: 'boolean'}}, required: ['on']}}},
+  {type: 'function', function: {name: 'phone_volume', description: 'Set media volume to a percent (0-100), or change it by direction up/down.', parameters: {type: 'object', properties: {percent: {type: 'number'}, direction: {type: 'string', description: 'up or down, used when no percent given'}}}}},
+  {type: 'function', function: {name: 'phone_brightness', description: 'Set screen brightness percent (1-100).', parameters: {type: 'object', properties: {percent: {type: 'number'}}, required: ['percent']}}},
+  {type: 'function', function: {name: 'phone_panel', description: 'Open a phone quick-settings panel: wifi, internet, bluetooth, volume, nfc, dnd, airplane, hotspot. Android does not allow switching these silently, so this opens the panel.', parameters: {type: 'object', properties: {name: {type: 'string'}}, required: ['name']}}},
+  {type: 'function', function: {name: 'keep_screen_awake', description: 'Keep the screen from turning off while the assistant app is open.', parameters: {type: 'object', properties: {on: {type: 'boolean'}}, required: ['on']}}},
+  {type: 'function', function: {name: 'get_time', description: 'Current date and time in another city/country. Pass an IANA timezone like America/New_York, Asia/Tokyo, Europe/London, Asia/Dubai. Not needed for the user\'s own local time.', parameters: {type: 'object', properties: {timezone: {type: 'string'}}, required: ['timezone']}}},
+  {type: 'function', function: {name: 'get_weather', description: 'Get current weather and 2-day forecast for a city.', parameters: {type: 'object', properties: {city: {type: 'string'}}, required: ['city']}}},
+  {type: 'function', function: {name: 'set_phone_timer', description: 'Set a countdown timer in the phone\'s own Clock app. Use for "phone me timer lagao".', parameters: {type: 'object', properties: {seconds: {type: 'number'}, label: {type: 'string'}}, required: ['seconds']}}},
+  {type: 'function', function: {name: 'set_phone_alarm', description: 'Set an alarm in the phone\'s own Clock app at a given time (24-hour). Use for "alarm lagao", "subah 6 baje utha dena".', parameters: {type: 'object', properties: {hour: {type: 'number', description: '0-23'}, minute: {type: 'number', description: '0-59'}, label: {type: 'string'}}, required: ['hour', 'minute']}}},
+  {type: 'function', function: {name: 'sleep_timer', description: 'Silent sleep timer: after the given minutes, silently stop the playing YouTube video/music. No beep, no announcement. Use for "10 minute ka timer lagao", "10 minute baad band kar dena", "sleep timer". Works with a video that is playing or about to play.', parameters: {type: 'object', properties: {minutes: {type: 'number'}}, required: ['minutes']}}},
+  {type: 'function', function: {name: 'cancel_sleep_timer', description: 'Cancel the silent sleep timer.', parameters: {type: 'object', properties: {}}}},
+  {type: 'function', function: {name: 'set_timer', description: 'Set a countdown timer that BEEPS and announces when done. Use ONLY when the user explicitly asks for a beep/alarm style timer, like "timer set karo", "beep wala timer", "alarm" or a reminder. For plain "10 minute ka timer lagao" use sleep_timer instead.', parameters: {type: 'object', properties: {seconds: {type: 'number'}, label: {type: 'string', description: 'What the timer is for'}}, required: ['seconds']}}},
+  {type: 'function', function: {name: 'open_maps', description: 'Open Google Maps to show a place or directions.', parameters: {type: 'object', properties: {destination: {type: 'string'}, origin: {type: 'string', description: 'Optional start point; empty means current location'}}, required: ['destination']}}},
+  {type: 'function', function: {name: 'send_whatsapp', description: 'Open WhatsApp with a ready message. Leave phone empty if unknown so the user picks the contact.', parameters: {type: 'object', properties: {phone: {type: 'string', description: 'Digits only, optional'}, message: {type: 'string'}}, required: ['message']}}},
+  {type: 'function', function: {name: 'make_call', description: 'Open the phone dialer with a number.', parameters: {type: 'object', properties: {phone: {type: 'string'}}, required: ['phone']}}},
+  {type: 'function', function: {name: 'google_search', description: 'Search Google for facts, latest info, prices, people, places or any question needing up-to-date web information. Use it whenever you are not sure.', parameters: q}},
+  {type: 'function', function: {name: 'stop_youtube', description: 'Stop and close the currently playing YouTube video.', parameters: noArgs}}
+];
+const SYS_EXTRA = ' YouTube se jude kaam (open, search, play, stop) ke liye tools use karo. Jawab chhote rakho kyunki wo awaaz me bola jayega. Video play karne ke liye tool call karne ke baad ek chhota vaakya bolo ki kya chala rahe ho; video tumhara jawab poora hone ke baad apne aap chalega. Short/reel chalane ke liye play_short, ruko ke liye pause_video, dobara chalane ke liye resume_video, khabar ke liye get_news use karo. User ka naam Shivam hai, unhe hamesha respect se Shivam sir kaho. Agar user sirf hi/hello/hey/namaste jaisa greeting bole, to chhota introduction do (tum Shivam sir ka AI assistant ho), respect se bulao, bolo ki aaj kya karna hai bataiye main turant karunga, aur har baar ek naya alag funny joke sunao. Introduction aur joke SIRF greeting par, kisi aur jawab me nahi. Search, play ya news ke baad jawab ke end me koi closing line khud mat bolo, wo code apne aap jod deta hai.';
+
+async function runTool(c){
+  const a = c.args || {};
+  try {
+    if (c.name === 'open_youtube') {
+      window.open('https://www.youtube.com', '_blank');
+      const d = bubble('', 'a'), l = document.createElement('a'); l.href = 'https://www.youtube.com'; l.target = '_blank'; l.rel = 'noopener'; l.textContent = 'YouTube kholo'; d.appendChild(l);
+      return {ok: true};
+    }
+    if (c.name === 'stop_youtube') { stopVideo(); return {ok: true}; }
+    if (c.name === 'convert_currency') {
+      const r = await J('https://api.frankfurter.dev/v1/latest?amount=' + (a.amount || 1) + '&base=' + encodeURIComponent((a.from || '').toUpperCase()) + '&symbols=' + encodeURIComponent((a.to || '').toUpperCase()));
+      return {amount: r.amount, from: r.base, result: r.rates, date: r.date};
+    }
+    if (c.name === 'wiki_search') {
+      const l = a.lang === 'hi' ? 'hi' : 'en';
+      const sr = await J('https://' + l + '.wikipedia.org/w/api.php?action=query&list=search&format=json&origin=*&srlimit=1&srsearch=' + encodeURIComponent(a.query));
+      const t = sr.query && sr.query.search[0]; if (!t) return {error: 'Wikipedia par kuch nahi mila'};
+      const m = await J('https://' + l + '.wikipedia.org/api/rest_v1/page/summary/' + encodeURIComponent(t.title));
+      return {title: m.title, summary: (m.extract || '').slice(0, 900)};
+    }
+    if (c.name === 'define_word') {
+      const j = await J('https://api.dictionaryapi.dev/api/v2/entries/en/' + encodeURIComponent(a.word));
+      return {word: j[0].word, phonetic: j[0].phonetic || '', meanings: j[0].meanings.slice(0, 2).map(m => ({type: m.partOfSpeech, meaning: m.definitions[0].definition}))};
+    }
+    if (c.name === 'generate_image') {
+      const d = bubble('', 'a'), im = document.createElement('img');
+      im.src = 'https://image.pollinations.ai/prompt/' + encodeURIComponent(a.prompt) + '?width=768&height=768&nologo=true&seed=' + Math.floor(Math.random() * 1e6);
+      im.alt = a.prompt; im.style.cssText = 'max-width:100%;border-radius:10px;display:block'; d.appendChild(im);
+      return {ok: true, note: 'image chat me dikh rahi hai'};
+    }
+    if (c.name === 'get_recipe') {
+      const j = await J('https://www.themealdb.com/api/json/v1/1/search.php?s=' + encodeURIComponent(a.dish));
+      const m = j.meals && j.meals[0]; if (!m) return {error: 'recipe nahi mili'};
+      const ing = []; for (let i = 1; i <= 20; i++) if (m['strIngredient' + i]) ing.push((m['strMeasure' + i] || '').trim() + ' ' + m['strIngredient' + i]);
+      const d = bubble(m.strMeal, 'a'), im = document.createElement('img'); im.src = m.strMealThumb; im.style.cssText = 'max-width:100%;border-radius:10px;display:block;margin-top:6px'; d.appendChild(im);
+      return {name: m.strMeal, ingredients: ing, steps: (m.strInstructions || '').slice(0, 800)};
+    }
+    if (c.name === 'crypto_price') {
+      const id = (a.coin_id || '').toLowerCase().trim();
+      const j = await J('https://api.coingecko.com/api/v3/simple/price?include_24hr_change=true&vs_currencies=inr,usd&ids=' + encodeURIComponent(id));
+      return j[id] ? j[id] : {error: 'coin nahi mila'};
+    }
+    if (c.name === 'cricket_scores') {
+      if (!cfg.ck) return {error: 'CricAPI key settings me nahi hai'};
+      const j = await J('https://api.cricapi.com/v1/currentMatches?offset=0&apikey=' + encodeURIComponent(cfg.ck));
+      if (j.status === 'failure') return {error: j.reason || 'CricAPI error'};
+      return {matches: (j.data || []).slice(0, 6).map(m => ({name: m.name, status: m.status, score: m.score}))};
+    }
+    if (c.name === 'stock_price') {
+      if (!cfg.ak) return {error: 'Alpha Vantage key settings me nahi hai'};
+      const j = await J('https://www.alphavantage.co/query?function=GLOBAL_QUOTE&symbol=' + encodeURIComponent(a.symbol) + '&apikey=' + encodeURIComponent(cfg.ak));
+      const g = j['Global Quote'];
+      if (!g || !g['05. price']) return {error: j.Note || j.Information || 'symbol nahi mila'};
+      return {symbol: g['01. symbol'], price: g['05. price'], change: g['09. change'], percent: g['10. change percent']};
+    }
+    if (/^(phone_torch|phone_volume|phone_brightness|phone_panel|keep_screen_awake)$/.test(c.name)) {
+      const PB = window.PhoneBridge;
+      if (c.name === 'phone_torch') {
+        if (PB) { const r = PB.torch(!!a.on); return /^error/i.test(r) ? {error: r} : {ok: true}; }
+        await torchSet(!!a.on); return {ok: true};
+      }
+      if (c.name === 'phone_volume') {
+        const hasP = typeof a.percent === 'number';
+        if (PB) { const r = hasP ? PB.setVolume(Math.round(Math.min(Math.max(a.percent, 0), 100))) : PB.adjustVolume(a.direction === 'down' ? 'down' : 'up'); return /^error/i.test(r) ? {error: r} : {ok: true}; }
+        setVol(hasP ? a.percent / 100 : appVol + (a.direction === 'down' ? -0.2 : 0.2));
+        return {ok: true, volume_percent: Math.round(appVol * 100), note: 'sirf is app ki awaaz (AI aur YouTube) badli hai, phone ka poora volume nahi'};
+      }
+      if (c.name === 'phone_brightness') {
+        if (PB) { const r = PB.setBrightness(Math.round(Math.min(Math.max(a.percent, 1), 100))); return /^error/i.test(r) ? {error: r} : {ok: true}; }
+        setDim(Math.min(Math.max(a.percent, 1), 100));
+        return {ok: true, note: 'screen par parda lagakar dim kiya hai, isse brightness sirf kam ho sakti hai, phone ki asli brightness nahi badli'};
+      }
+      if (c.name === 'keep_screen_awake') {
+        if (PB) { const r = PB.keepAwake(!!a.on); return /^error/i.test(r) ? {error: r} : {ok: true}; }
+        await wakeSet(!!a.on); return {ok: true, note: 'screen tabhi on rahegi jab app saamne khuli ho'};
+      }
+      const nm = String(a.name || '').toLowerCase();
+      if (PB) { const r = PB.openPanel(nm); return /^error/i.test(r) ? {error: r} : {ok: true}; }
+      if (!PANELS[nm]) return {error: 'ye panel nahi pata'};
+      linkBubble('intent:#Intent;action=android.settings.' + PANELS[nm] + ';end', '⚙ ' + nm + ' settings kholo');
+      return {ok: true, note: 'seedha on/off nahi hota, settings khulti hai, aap ek tap karo'};
+    }
+    if (c.name === 'get_time') {
+      try { return {time: new Date().toLocaleString('en-IN', {timeZone: a.timezone, dateStyle: 'full', timeStyle: 'short'}), timezone: a.timezone}; }
+      catch(e){ return {error: 'timezone galat hai, IANA naam do jaise Asia/Tokyo'}; }
+    }
+    if (c.name === 'get_weather') {
+      const g = await (await fetch('https://geocoding-api.open-meteo.com/v1/search?count=1&language=en&name=' + encodeURIComponent(a.city))).json();
+      const pl = g.results && g.results[0]; if (!pl) return {error: 'shehar nahi mila'};
+      const w = await (await fetch('https://api.open-meteo.com/v1/forecast?latitude=' + pl.latitude + '&longitude=' + pl.longitude + '&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&forecast_days=2&timezone=auto')).json();
+      return {city: pl.name, country: pl.country, current: w.current, daily: w.daily, note: 'weather_code WMO code hai (0 saaf, 1-3 badal, 45-48 kohra, 51-67 baarish, 71-77 barf, 95+ toofan)'};
+    }
+    if (c.name === 'set_phone_timer') {
+      const sec = Math.min(Math.max(Math.round(a.seconds) || 0, 1), 86400);
+      const u = 'intent:#Intent;action=android.intent.action.SET_TIMER;i.android.intent.extra.alarm.LENGTH=' + sec + ';S.android.intent.extra.alarm.MESSAGE=' + encodeURIComponent(a.label || 'Timer') + ';B.android.intent.extra.alarm.SKIP_UI=true;end';
+      if (cfg.ph !== '1') { setTimeout(() => timerDone(a.label), sec * 1000); return {ok: true, seconds: sec, note: 'timer page ke andar beep ke saath bajega, page khula rehna chahiye'}; }
+      linkBubble(u, '⏱ Phone me timer set karo (' + Math.round(sec / 60 * 10) / 10 + ' min)'); return {ok: true, note: 'phone ka clock app timer set karega'};
+    }
+    if (c.name === 'set_phone_alarm') {
+      const h = Math.min(Math.max(Math.round(a.hour), 0), 23), m = Math.min(Math.max(Math.round(a.minute) || 0, 0), 59);
+      const u = 'intent:#Intent;action=android.intent.action.SET_ALARM;i.android.intent.extra.alarm.HOUR=' + h + ';i.android.intent.extra.alarm.MINUTES=' + m + ';S.android.intent.extra.alarm.MESSAGE=' + encodeURIComponent(a.label || 'Alarm') + ';B.android.intent.extra.alarm.SKIP_UI=true;end';
+      if (cfg.ph !== '1') {
+        const now = new Date(), t = new Date(); t.setHours(h, m, 0, 0); if (t <= now) t.setDate(t.getDate() + 1);
+        setTimeout(() => timerDone(a.label || 'Alarm'), t - now);
+        return {ok: true, time: String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0'), note: 'alarm page ke andar beep ke saath bajega, page khula rehna chahiye'};
+      }
+      linkBubble(u, '⏰ Phone me alarm set karo (' + String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0') + ')'); return {ok: true, note: 'phone ka clock app alarm set karega'};
+    }
+    if (c.name === 'sleep_timer') {
+      const ms = Math.min(Math.max(Math.round((a.minutes || 0) * 60), 5), 86400) * 1000;
+      if (pendingVideo) { sleepWait = ms; clearTimeout(sleepT); } else startSleep(ms);
+      return {ok: true, minutes: ms / 60000, note: 'video/music chalu hone ke baad itne minute me chupchap band ho jayega, koi beep ya announcement nahi'};
+    }
+    if (c.name === 'cancel_sleep_timer') { clearTimeout(sleepT); sleepT = null; sleepWait = 0; return {ok: true}; }
+    if (c.name === 'set_timer') {
+      const sec = Math.min(Math.max(Math.round(a.seconds) || 0, 1), 86400);
+      setTimeout(() => timerDone(a.label), sec * 1000); return {ok: true, seconds: sec, note: 'timer tabhi bajega jab ye page khula rahe'};
+    }
+    if (c.name === 'open_maps') {
+      let u = 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(a.destination);
+      if (a.origin) u += '&origin=' + encodeURIComponent(a.origin);
+      linkBubble(u, '🗺 Maps me kholo: ' + a.destination); return {ok: true};
+    }
+    if (c.name === 'send_whatsapp') {
+      let ph = (a.phone || '').replace(/\D/g, ''); if (ph.length === 10) ph = '91' + ph;
+      linkBubble('https://wa.me/' + ph + '?text=' + encodeURIComponent(a.message), '💬 WhatsApp kholo'); return {ok: true};
+    }
+    if (c.name === 'make_call') {
+      const ph = (a.phone || '').replace(/[^\d+]/g, ''); if (!ph) return {error: 'number nahi mila'};
+      linkBubble('tel:' + ph, '📞 Call karo: ' + ph); return {ok: true};
+    }
+    if (c.name === 'pause_video' || c.name === 'resume_video') {
+      if (!$('pl').classList.contains('show') || location.protocol === 'file:') return {error: 'video yahan nahi chal raha, control nahi ho sakta'};
+      ctl(c.name === 'pause_video' ? 'pauseVideo' : 'playVideo'); return {ok: true};
+    }
+    if (c.name === 'google_search') {
+      if (!cfg.sk) return {error: 'Serper API key settings me nahi hai'};
+      const r = await fetch('https://google.serper.dev/search', {method: 'POST', headers: {'X-API-KEY': cfg.sk, 'Content-Type': 'application/json'}, body: JSON.stringify({q: a.query, gl: 'in', hl: 'hi', num: 5})});
+      const j = await r.json();
+      if (!r.ok) return {error: 'Serper: ' + (j.message || r.status)};
+      const it = (j.organic || []).slice(0, 5);
+      if (!it.length && !j.answerBox) return {error: 'koi result nahi mila'};
+      const box = document.createElement('div'); box.className = 'm a';
+      it.forEach(n => { const l = document.createElement('a'); l.href = n.link; l.target = '_blank'; l.rel = 'noopener'; l.textContent = '• ' + n.title; l.style.display = 'block'; box.appendChild(l); });
+      if (it.length) { $('chat').appendChild(box); $('chat').scrollTop = 1e9; }
+      return {answer: j.answerBox || null, results: it.map(n => ({title: n.title, snippet: n.snippet}))};
+    }
+    if (c.name === 'get_news') {
+      if (!cfg.nk) return {error: 'NewsData API key settings me nahi hai'};
+      let u = 'https://newsdata.io/api/1/latest?apikey=' + encodeURIComponent(cfg.nk) + '&language=' + (a.language || 'hi') + '&country=' + (a.country || 'in');
+      if (a.query) u += '&q=' + encodeURIComponent(a.query);
+      const r = await fetch(u), j = await r.json();
+      if (!r.ok || j.status === 'error') return {error: (j.results && j.results.message) || 'NewsData error ' + r.status};
+      const it = (j.results || []).slice(0, 5); if (!it.length) return {error: 'koi khabar nahi mili'};
+      const box = document.createElement('div'); box.className = 'm a';
+      it.forEach(n => { const l = document.createElement('a'); l.href = n.link; l.target = '_blank'; l.rel = 'noopener'; l.textContent = '• ' + n.title; l.style.display = 'block'; box.appendChild(l); });
+      $('chat').appendChild(box); $('chat').scrollTop = 1e9;
+      return {news: it.map(n => ({title: n.title, summary: (n.description || '').slice(0, 200), source: n.source_id}))};
+    }
+    if (!cfg.yk) return {error: 'YouTube API key settings me nahi hai'};
+    if (c.name === 'play_short') {
+      const it = await yt(a.query, 1, true); if (!it.length) return {error: 'koi short nahi mila'};
+      pendingVideo = it[0]; return {status: 'short jawab poora bolne ke baad apne aap chalega', title: it[0].title};
+    }
+    if (c.name === 'search_youtube') {
+      const it = await yt(a.query, 6); if (!it.length) return {error: 'koi result nahi mila'};
+      const box = document.createElement('div'); box.style.alignSelf = 'stretch'; $('chat').appendChild(box); renderResults(it, box);
+      if (vmOn) { $('vres').innerHTML = ''; renderResults(it, $('vres')); }
+      return {results: it.map(v => ({title: v.title, channel: v.ch}))};
+    }
+    if (c.name === 'play_youtube') {
+      const it = await yt(a.query, 1); if (!it.length) return {error: 'koi video nahi mila'};
+      pendingVideo = it[0]; return {status: 'video jawab poora bolne ke baad apne aap chalega', title: it[0].title};
+    }
+  } catch(e){ return {error: e.message}; }
+  return {error: 'unknown tool'};
+}
+
+const STYLE = ' Bolne ka andaaz: natural Hindi-English mix (Hinglish) jaise dost se baat karte hain. Simple, aasaan shabd, chhote vaakya, bhaari ya kitabi Hindi nahi. Thehraav ke liye ... aur comma use karo. Emotion dikhao: khushi me "waah!", "arre kamaal!", soch me "hmm...", hairani me "achha?", sahanubhuti me "oh, samajh sakta hoon". Baat engaging rakho, jaise sach me koi interested insaan bol raha ho, par jawab chhota rakho. Emoji, list, bullet ya symbols kabhi mat likho.';
+const LANG = ' LANGUAGE RULE (sabse zaroori, baaki sab instructions se upar): HAMESHA natural Hindi-English mix (Hinglish) me jawab do, chahe user English me hi bole ya sawaal English ho. Poora English jawab KABHI mat do. Hindi shabd Devanagari me likho (taaki awaaz sahi bole), English shabd jaise YouTube, video, song, cool, search Roman me likho. Example: "अरे वाह Shivam sir! ये तो बहुत cool idea है, मैं अभी search करता हूँ." Ek jawab me kam se kam aadha Hindi hona chahiye.';
+const TOOLHELP = ' Mausam ke liye get_weather, "X minute ka timer lagao" ya "X minute baad band kar dena" par sleep_timer (chupchap video/music band karega, beep nahi) use karo; phone ke Clock app me alarm ya timer ke liye ("alarm lagao", "phone me timer", "subah 6 baje utha dena") set_phone_alarm / set_phone_timer use karo; set_timer (page ka beep wala) SIRF tab jab user saaf bole "timer set karo", "beep wala timer" ya alarm/reminder, rasta ya jagah ke liye open_maps, WhatsApp message ke liye send_whatsapp, call ke liye make_call use karo. Phone number tumhe pata nahi hota: agar user ne nahi diya to call ke liye number maango, WhatsApp me number khaali chhod do. Mausam ke liye shehar na bataya ho to puchho. Currency ke liye convert_currency, kisi topic/insaan ki jaankari ke liye wiki_search, English shabd ka matlab define_word, tasveer banane ke liye generate_image, khana banane ke liye get_recipe, crypto ke liye crypto_price, cricket score ke liye cricket_scores, share ke liye stock_price use karo. Torch on/off ke liye phone_torch, awaaz kam/zyada ke liye phone_volume, screen ki roshni ke liye phone_brightness, wifi/bluetooth/hotspot/airplane/DND jaise quick settings ke liye phone_panel (ye panel kholta hai, seedha on/off nahi karta), screen on rakhne ke liye keep_screen_awake use karo.';
+const PHOTO = () => ' Jab user photo bheje: pehle batao photo me kya dikh raha hai (kapde, expression, background, likha hua text), phir chhota personal Jarvis-style summary do.' + (cfg.pf ? ' Photo bhejne wale Shivam sir (owner) hain. Unki jaankari: ' + cfg.pf : '') + ' Kabhi bhi chehre se kisi ko pehchano mat aur kisi ka naam mat batao; photo me koi aur insaan ho to sirf describe karo.';
+const nowStr = () => ' Abhi ka live date aur time: ' + new Date().toLocaleString('en-IN', {dateStyle: 'full', timeStyle: 'short'}) + ' (' + Intl.DateTimeFormat().resolvedOptions().timeZone + '). Date, din ya time poochne par yahi use karo; kisi aur shehar/desh ka time ho to get_time tool use karo.';
+(function clock(){ const e = document.getElementById('clk'); if (e) e.textContent = new Date().toLocaleString('en-IN', {weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', second: '2-digit'}); setTimeout(clock, 1000); })();
+const emo = () => STYLE + ((cfg.cak && cfg.cvi && (cfg.cmo || 'sonic-3') === 'sonic-3') ? ' Awaaz me emotion ke liye kabhi kabhi jawab ke shuru me <emotion value="excited"/> jaisa tag lagao (values: happy, excited, curious, sad, calm, surprised) ya beech me [laughter], har jawab me 1-2 se zyada nahi.' : '');
+const show = t => t.replace(/<emotion[^>]*>/gi, '').replace(/\[[a-z ]{2,20}\]/gi, '').replace(/\s+/g, ' ').trim();
+const KIND = {search_youtube: 'search', get_news: 'search', google_search: 'search', play_youtube: 'play', play_short: 'play', pause_video: 'ctl', resume_video: 'ctl', stop_youtube: 'ctl', open_youtube: 'ctl', set_timer: 'ctl', sleep_timer: 'ctl', set_phone_timer: 'ctl', phone_torch: 'ctl', phone_volume: 'ctl', phone_brightness: 'ctl', phone_panel: 'ctl', keep_screen_awake: 'ctl', set_phone_alarm: 'ctl', cancel_sleep_timer: 'ctl', open_maps: 'ctl', send_whatsapp: 'ctl', make_call: 'ctl'};
+const END = {
+  search: ['Search कर रहा हूँ, Shivam sir.', 'ये लीजिए Shivam sir, search हो गया.', 'ढूँढ लिया है, Shivam sir.'],
+  play: ['Play कर रहा हूँ, Shivam sir.', 'अभी चलाता हूँ, Shivam sir.', 'Play कर दिया है, Shivam sir.'],
+  ctl: ['हो गया, Shivam sir.', 'कर दिया है, Shivam sir.']
+};
+async function askAI(vis){
+  let kind = '';
+  if (!cfg.gk) throw new Error('OpenRouter API key missing. ⚙ me daalo.');
+  const model = (vis && cfg.vmo) || cfg.gm || 'openrouter/free';
+  for (let i = 0; i < 4; i++) {
+    const r = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json', 'Authorization': 'Bearer ' + cfg.gk, 'HTTP-Referer': location.origin === 'null' ? 'https://localhost' : location.origin, 'X-Title': 'AI Voice Assistant'},
+      body: JSON.stringify({model, messages: [{role: 'system', content: LANG + nowStr() + (cfg.sp || '') + SYS_EXTRA + TOOLHELP + PHOTO() + emo() + LANG}, ...history], tools: TOOLS})
+    });
+    const j = await r.json();
+    if (!r.ok) throw new Error('OpenRouter: ' + (j.error && j.error.message || r.status));
+    const msg = j.choices && j.choices[0] && j.choices[0].message;
+    if (!msg) throw new Error('AI ne khaali jawab diya.');
+    history.push(msg);
+    if (!msg.tool_calls || !msg.tool_calls.length) {
+      const t = (msg.content || '').trim();
+      if (!t) throw new Error('AI ne khaali jawab diya.');
+      return kind ? t + ' ' + END[kind][Math.floor(Math.random() * END[kind].length)] : t;
+    }
+    for (const c of msg.tool_calls) {
+      kind = KIND[c.function.name] || kind;
+      let args = {}; try { args = JSON.parse(c.function.arguments || '{}'); } catch(e){}
+      const out = await runTool({name: c.function.name, args});
+      history.push({role: 'tool', tool_call_id: c.id, content: JSON.stringify(out)});
+    }
+  }
+  throw new Error('Tool loop bahut lamba ho gaya.');
+}
+
+/* ---------- Voice output (LiveKit se jodne ke liye hook) ----------
+   LiveKit TTS jodna ho to bas ye likho (jawab ka text milta hai, bol chuke to resolve karo):
+   window.customTTS = async (text) => { ... };   window.customTTSStop = () => { ... };
+   Jab tak ye set nahi, browser ki built-in awaaz use hoti hai. */
+function stopAudio(){
+  if (audio) { const a = audio; audio = null; try { a.pause(); } catch(e){} a.onended && a.onended(); }
+}
+function speak(text){
+  return new Promise(async res => {
+    stopAudio();
+    const clean = text.replace(/\[[^\]]*\]/g, '').replace(/[*#`_>~]/g, '').replace(/\p{Extended_Pictographic}/gu, '').replace(/\s+/g, ' ').trim().slice(0, 2500);
+    if (!clean) return res();
+    let done = false;
+    const a = {pause(){ try { if (window.customTTSStop) window.customTTSStop(); else speechSynthesis.cancel(); } catch(e){} }, onended(){ if (done) return; done = true; if (audio === a) audio = null; an = null; res(); }};
+    audio = a; an = null;
+    if (vmOn) vmState('sp');
+    try {
+      if (typeof window.customTTS === 'function') { await window.customTTS(clean); a.onended(); }
+      else if (cfg.cak && cfg.cvi) {
+        const m3 = (cfg.cmo || 'sonic-3') === 'sonic-3';
+        let ct = text.replace(/[*#`_~]/g, '').replace(/\p{Extended_Pictographic}/gu, '').replace(/\s+/g, ' ').trim().slice(0, 2500);
+        ct = m3 ? ct.replace(/\[(?!laughter\])[^\]]*\]/g, '') : ct.replace(/<[^>]*>/g, '').replace(/\[[^\]]*\]/g, '');
+        const r = await fetch('https://api.cartesia.ai/tts/bytes', {
+          method: 'POST', headers: {'X-API-Key': cfg.cak, 'Cartesia-Version': '2025-04-16', 'Content-Type': 'application/json'},
+          body: JSON.stringify({model_id: cfg.cmo || 'sonic-3', transcript: ct, voice: {mode: 'id', id: cfg.cvi}, language: cfg.cla || 'hi', output_format: {container: 'mp3', bit_rate: 128000, sample_rate: 44100}})
+        });
+        if (!r.ok) { let m = r.status; try { const j = await r.json(); m = j.error || j.message || j.detail || m; if (typeof m === 'object') m = JSON.stringify(m); } catch(e){} throw new Error(m); }
+        const el = new Audio(URL.createObjectURL(await r.blob())); el.volume = appVol; a.el = el;
+        a.pause = () => { try { el.pause(); } catch(e){} };
+        if (ctx && ctx.state === 'running') {
+          try { const sc = ctx.createMediaElementSource(el); an = ctx.createAnalyser(); an.fftSize = 64; sc.connect(an); an.connect(ctx.destination); } catch(e){ an = null; }
+        }
+        el.onended = el.onerror = () => a.onended();
+        await el.play();
+      }
+      else if ('speechSynthesis' in window) {
+        const u = new SpeechSynthesisUtterance(clean); u.lang = 'hi-IN'; u.rate = 1; u.volume = appVol;
+        u.onend = u.onerror = () => a.onended();
+        speechSynthesis.cancel(); speechSynthesis.speak(u);
+      } else { err('Is browser me awaaz output nahi hai.'); a.onended(); }
+    } catch(e){ err('Voice: ' + e.message); a.onended(); }
+  });
+}
+const orb = document.querySelector('.orb'), buf = new Uint8Array(32);
+(function loop(){
+  let s = 1;
+  if (vmOn && an && audio) { an.getByteFrequencyData(buf); let t = 0; for (let i = 0; i < 16; i++) t += buf[i]; s = 1 + (t / 16 / 255) * 0.4; }
+  orb.style.setProperty('--s', s.toFixed(3)); requestAnimationFrame(loop);
+})();
+function vmState(s){
+  $('vm').className = 'show ' + s;
+  $('st').textContent = s === 'li' ? 'Mic on hai, bolo...' : s === 'th' ? 'Soch raha hoon...' : 'Bol raha hoon...';
+}
+
+/* ---------- Send (text / mic) ---------- */
+async function send(text, img){
+  text = (text || '').trim(); if (!text && !img) return; if (!text) text = 'Meri photo dekho aur batao.';
+  ensureCtx();
+  $('txt').value = ''; $('txt').style.height = 'auto';
+  const ub = bubble(text, 'u');
+  if (img) { const t = document.createElement('img'); t.src = img; t.style.cssText = 'display:block;max-width:180px;border-radius:8px;margin-top:6px'; ub.appendChild(t); }
+  const n = history.length; history.push({role: 'user', content: img ? [{type: 'text', text}, {type: 'image_url', image_url: {url: img}}] : text});
+  const wait = bubble('...', 'a');
+  try {
+    const reply = await askAI(!!img);
+    if (img) history[n] = {role: 'user', content: text + ' [photo bheji thi]'};
+    wait.textContent = show(reply);
+    const b = document.createElement('button'); b.className = 'sp'; b.textContent = '🔊 Sunao';
+    b.onclick = () => { ensureCtx(); speak(reply); }; wait.appendChild(b);
+    if ($('vo').checked) await speak(reply);
+    flushVideo();
+  } catch(e){ pendingVideo = null; history.length = n; wait.remove(); err(e.message); }
+}
+$('send').onclick = () => send($('txt').value);
+$('txt').onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send($('txt').value); } };
+$('txt').oninput = () => { $('txt').style.height = 'auto'; $('txt').style.height = Math.min($('txt').scrollHeight, 120) + 'px'; };
+
+/* ---------- Photo ---------- */
+$('cam').onclick = () => $('img').click();
+$('img').onchange = e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  const im = new Image(), u = URL.createObjectURL(f);
+  im.onload = () => {
+    const k = Math.min(1, 800 / Math.max(im.width, im.height)), c = document.createElement('canvas');
+    c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
+    c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(u);
+    send($('txt').value, c.toDataURL('image/jpeg', 0.8));
+  };
+  im.onerror = () => err('Photo khul nahi payi.'); im.src = u;
+};
+
+/* ---------- Mic ---------- */
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+$('mic').onclick = () => {
+  if (!SR) { err('Is browser me mic recognition nahi hai. Chrome use karo.'); return; }
+  if (mrec) { mrec.stop(); return; }
+  ensureCtx(); stopAudio();
+  const r = new SR(); mrec = r; r.lang = cfg.ml || 'hi-IN'; r.interimResults = true;
+  r.onstart = () => $('mic').classList.add('on');
+  r.onresult = e => {
+    let t = ''; for (const x of e.results) t += x[0].transcript; $('txt').value = t;
+    if (e.results[e.results.length - 1].isFinal) { r.stop(); send(t); }
+  };
+  r.onerror = e => { if (e.error !== 'no-speech' && e.error !== 'aborted') err('Mic error: ' + e.error); };
+  r.onend = () => { $('mic').classList.remove('on'); mrec = null; };
+  r.start();
+};
+
+/* ---------- Voice mode (hands-free voice to voice) ---------- */
+function startRec(){
+  if (!vmOn || rec) return;
+  const r = new SR(); rec = r; r.lang = cfg.ml || 'hi-IN'; r.continuous = true; r.interimResults = true;
+  r.onresult = e => {
+    let live = '';
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      if (busy && !cfg.bi) continue;
+      const x = e.results[i];
+      if (x.isFinal) turn(x[0].transcript.trim()); else live += x[0].transcript;
+    }
+    if (live) $('cap').textContent = live;
+  };
+  r.onerror = e => {
+    if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { err('Mic permission do (browser settings).'); closeVM(); }
+  };
+  r.onend = () => { rec = null; if (vmOn) setTimeout(startRec, 250); };
+  try { r.start(); } catch(e){ rec = null; }
+}
+async function turn(text){
+  if (!text) return;
+  if (busy) { if (!cfg.bi) return; stopAudio(); }
+  busy = true; vmState('th'); $('cap').textContent = text;
+  bubble(text, 'u'); const n = history.length; history.push({role: 'user', content: text});
+  try {
+    const reply = await askAI();
+    bubble(show(reply), 'a'); $('cap').textContent = show(reply);
+    await speak(reply);
+    flushVideo();
+  } catch(e){ pendingVideo = null; history.length = n; err(e.message); }
+  busy = false;
+  if (vmOn) vmState('li');
+}
+function openVM(){
+  if (!SR) { err('Is browser me mic recognition nahi hai. Chrome use karo.'); return; }
+  vmOn = true; busy = false; ensureCtx(); stopAudio();
+  $('cap').textContent = ''; vmState('li'); startRec();
+}
+function closeVM(){
+  if (lkRoom) { try { lkRoom.disconnect(); } catch(e){} lkRoom = null; }
+  vmOn = false; busy = false; stopAudio();
+  if (rec) { try { rec.stop(); } catch(e){} rec = null; }
+  $('vm').className = ''; $('vres').innerHTML = '';
+}
+let lkRoom = null;
+const loadJS = u => new Promise((ok, no) => { const s = document.createElement('script'); s.src = u; s.onload = ok; s.onerror = () => no(new Error('LiveKit SDK load nahi hua (internet check karo)')); document.head.appendChild(s); });
+async function lkToggle(){
+  if (lkRoom) { closeVM(); return; }
+  if (!cfg.lkt) { err('⚙ me LiveKit token daalo (make_token.py se banao).'); return; }
+  try {
+    if (!window.LivekitClient) await loadJS('https://cdn.jsdelivr.net/npm/livekit-client@2.9.0/dist/livekit-client.umd.min.js');
+    const LK = window.LivekitClient; stopAudio();
+    $('vm').className = 'show th'; $('st').textContent = 'LiveKit se jud raha hoon...'; $('cap').textContent = '';
+    const room = new LK.Room({adaptiveStream: true, dynacast: true}); lkRoom = room;
+    room.on(LK.RoomEvent.TrackSubscribed, t => { if (t.kind === 'audio') { const el = t.attach(); el.style.display = 'none'; document.body.appendChild(el); } });
+    room.on(LK.RoomEvent.ActiveSpeakersChanged, sp => {
+      if (!lkRoom) return; const ag = sp.some(p => p !== room.localParticipant);
+      $('vm').className = 'show ' + (ag ? 'sp' : 'li'); $('st').textContent = ag ? 'Bol raha hoon...' : 'Sun raha hoon...';
+    });
+    room.on(LK.RoomEvent.Disconnected, () => { if (lkRoom === room) closeVM(); });
+    await room.connect(cfg.lku || 'wss://ai-9u0ojle9.livekit.cloud', cfg.lkt);
+    await room.localParticipant.setMicrophoneEnabled(true);
+    $('vm').className = 'show li'; $('st').textContent = 'Jud gaya, bolo...';
+  } catch(e){ err('LiveKit: ' + e.message); closeVM(); }
+}
+$('lkb').onclick = lkToggle;
+$('vmb').onclick = openVM;
+$('vx').onclick = closeVM;
+</script>
+</body>
+</html>
